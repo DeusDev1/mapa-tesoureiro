@@ -1,0 +1,12 @@
+# Arquivos locais / de desenvolvimento — NÃO publicar
+.DS_Store
+demo-local.html
+build-demo.py
+
+# SQL de carga e dados brutos: contêm os DADOS REAIS (visitas, votos).
+# Ficam só no seu computador; os dados vivem no Supabase, atrás de login.
+# (O app não usa estes arquivos em runtime — só serviram pra montar o banco.)
+supabase-setup.sql
+supabase-votacao.sql
+supabase-visitas.sql
+data/

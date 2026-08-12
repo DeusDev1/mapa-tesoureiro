@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de Visitas às Subseções — Diretoria Tesouraria OAB/SP</title>
+<!-- Instalação como app no celular (tela de início) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Painel OAB">
+<meta name="theme-color" content="#102334">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:#edf2f7; --ink:#122033; --muted:#667085; --line:#d7dee8; --card:#fff;
+  --dark:#102334; --green:#16a34a; --red:#dc2626; --amber:#eab308; --blue:#2563eb;
+  --shadow:0 16px 42px rgba(18,32,51,.14);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:linear-gradient(135deg,#f8fafc,#e8eef7);color:var(--ink)}
+header{height:86px;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;gap:14px;align-items:center}
+.logo-img{width:112px;height:auto;display:block;object-fit:contain}
+h1{margin:0;font-size:26px;letter-spacing:-.035em} .subtitle{color:var(--muted);font-weight:600;font-size:12px;margin-top:3px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button,.file-label{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:9px 12px;font-weight:850;font-size:12px;cursor:pointer}
+.actions button,.actions .file-label{display:inline-flex;align-items:center;justify-content:center;line-height:1;min-height:36px;white-space:nowrap}
+button.primary{background:var(--dark);color:#fff;border-color:var(--dark)} input[type=file]{display:none}
+main{height:calc(100vh - 86px);padding:0 22px 22px;display:grid;grid-template-columns:var(--main-map,40%) 1fr;gap:18px}
+.panel{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.map-panel{padding:16px;display:flex;flex-direction:column;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:17px;padding:13px}
+.kpi small{display:block;color:var(--muted);font-weight:950;text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.kpi strong{display:block;font-size:32px;line-height:1;margin-top:7px;letter-spacing:-.06em}
+.map-stage{flex:1;border:1px solid var(--line);border-radius:22px;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative;padding:18px}
+.map-canvas{position:relative;display:inline-flex;align-items:center;justify-content:center;max-width:100%;max-height:100%;width:100%;height:100%}
+.map-img{display:block;width:auto;height:auto;max-width:96%;max-height:96%;object-fit:contain;user-select:none}
+.map-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
+.region-shape{fill:rgba(255,255,255,0);stroke:rgba(16,35,52,0);stroke-width:4;cursor:pointer;transition:.18s}
+.region-shape:hover{fill:rgba(255,255,255,.25);stroke:#102334;stroke-width:5}
+.region-shape.active{fill:rgba(255,255,255,.35);stroke:#102334;stroke-width:7}
+.badge{position:absolute;left:16px;top:16px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 8px 22px rgba(18,32,51,.12);font-size:12px;color:var(--muted);font-weight:850}
+.tooltip{position:fixed;display:none;background:#102334;color:#fff;padding:9px 11px;border-radius:12px;font-weight:850;font-size:12px;z-index:50;box-shadow:var(--shadow);pointer-events:none}
+.side{display:flex;flex-direction:column;min-width:0}
+.side-head{padding:16px 18px 11px;border-bottom:1px solid var(--line)} .side-head h2{margin:0;font-size:21px} .side-head p{margin:5px 0 0;color:var(--muted);font-size:12px;font-weight:650}
+.details{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:13px 18px;border-bottom:1px solid var(--line)}
+.mini{border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px} .mini span{display:block;color:var(--muted);font-size:10px;font-weight:950;text-transform:uppercase;letter-spacing:.07em} .mini b{display:block;font-size:24px;line-height:1;margin-top:5px;letter-spacing:-.06em}
+.filters{padding:12px 18px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+.filter-btn{font-size:11px;padding:8px} .filter-btn.active{background:var(--dark);color:#fff;border-color:var(--dark)} .filter-btn.danger.active{background:var(--red);border-color:var(--red)} .filter-btn.success.active{background:var(--green);border-color:var(--green)}
+.filters select{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-weight:850;color:var(--ink);background:#fff}
+.search{padding:12px 18px;border-bottom:1px solid var(--line)} .search input{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:750}
+.search-wrap{position:relative} .search-wrap input{padding-right:38px}
+.search-clear{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--muted);font-size:22px;font-weight:900;line-height:1;cursor:pointer;padding:2px 8px;border-radius:8px}
+.search-clear:hover{color:var(--ink);background:#eef1f6}
+.search-clear.show{display:block}
+.highlight-box{padding:12px 18px;border-bottom:1px solid var(--line);background:#fff7f7;display:none}
+.highlight-title{font-weight:950;color:#991b1b;font-size:13px;margin-bottom:8px} .highlight-grid{display:flex;flex-wrap:wrap;gap:6px} .highlight-chip{background:#fff;border:1px solid #fecaca;color:#991b1b;border-radius:999px;padding:5px 8px;font-weight:850;font-size:11px}
+.sub-list{padding:12px 18px;overflow:auto;min-height:0}
+.reg-row,.sub-row{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:8px;cursor:pointer}
+.reg-row:hover,.sub-row:hover{border-color:var(--dark)} .reg-row.active{background:#102334;color:#fff}
+.reg-top{display:flex;justify-content:space-between;gap:10px;font-weight:950} .progress{height:8px;background:#edf1f6;border-radius:99px;overflow:hidden;margin-top:8px} .progress div{height:100%;background:linear-gradient(90deg,var(--red),var(--amber),var(--green))}
+.group-title{font-weight:950;color:var(--dark);font-size:13px;margin:14px 0 8px;padding:8px 2px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between} .group-title span{color:var(--red);font-size:11px}
+.sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px} .sub-row.not-visited{border-color:#fecaca;background:#fff7f7} .sub-row.not-visited .sub-name{color:#991b1b}
+.sub-name{font-weight:900} .sub-meta{font-size:11px;color:var(--muted);margin-top:3px}
+.pill{border-radius:999px;padding:5px 8px;font-weight:950;font-size:10px;color:#fff;white-space:nowrap} .pill.vis{background:var(--blue)} .pill.outros{background:#0d9488} .pill.not{background:var(--amber);color:#5b3d00} .pill.both{background:#7c3aed}
+.note{padding:11px 18px;color:var(--muted);font-size:11px;border-top:1px solid var(--line);font-weight:650}
+.tv header{display:none} .tv main{height:100vh;padding:16px;grid-template-columns:var(--tv-map,58%) 1fr} .tv .panel{border-radius:20px}
+.tv-controls{display:flex;align-items:center;gap:10px;position:fixed;left:18px;bottom:16px;z-index:60;background:rgba(16,35,52,.92);color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+body.needs-auth .tv-controls{display:none}
+.tv-controls .tv-lbl{font-size:12px;font-weight:850;letter-spacing:.04em}
+.tv-controls input[type=range]{width:170px}
+@media(max-width:768px){ .tv-controls{display:none} }
+@media(max-width:1100px){main{grid-template-columns:1fr;height:auto}.kpis{grid-template-columns:repeat(2,1fr)}}
+
+
+.sub-row{flex-direction:column;align-items:stretch}
+.sub-main{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sub-options{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);gap:8px}
+.sub-row.expanded .sub-options{display:grid;grid-template-columns:1fr 1fr}
+.option-btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:9px 10px;font-weight:900;font-size:11px;cursor:pointer}
+.option-btn.active.sub{background:var(--blue);border-color:var(--blue);color:#fff}
+.option-btn.active.outros{background:#0d9488;border-color:#0d9488;color:#fff}
+.option-btn.active.nao{background:var(--amber);border-color:var(--amber);color:#5b3d00}
+.sub-options .local-field{grid-column:1 / -1;margin-top:4px}
+.local-field label{display:block;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:5px}
+.local-field input{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-weight:600;font-size:13px}
+.local-field input:focus{outline:none;border-color:#0d9488}
+/* Agendamento de visita (OABCREED) */
+.agenda-field{grid-column:1 / -1;margin-bottom:6px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.agenda-field > label{display:block;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.agenda-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.agenda-row input{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-weight:600;font-size:13px}
+.agenda-row input:focus{outline:none;border-color:var(--amber)}
+.ag-clear{margin-top:8px;border:1px solid #fecaca;background:#fff7f7;color:#991b1b;border-radius:10px;padding:7px 10px;font-weight:800;font-size:11px;cursor:pointer}
+.pill.agenda{background:#f59e0b;color:#3b2400}
+/* Painel de agenda na tela inicial */
+.agenda-home{background:#fff;border:1px solid #fed7aa;border-radius:17px;padding:12px 14px;margin-bottom:12px}
+body:not(.geral) .agenda-home{display:none}
+.agenda-home h3{margin:0 0 8px;font-size:13px;color:var(--dark);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.agenda-home .ag-see{border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px 8px;font-weight:800;font-size:11px;cursor:pointer;color:var(--dark);white-space:nowrap}
+.ag-item{display:flex;gap:10px;align-items:center;padding:8px 6px;border-top:1px dashed #eef1f6;cursor:pointer}
+.ag-item:first-of-type{border-top:none}
+.ag-item:hover{background:#fffdf7}
+.ag-when{flex:0 0 auto;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:6px 8px;font-weight:900;font-size:12px;text-align:center;min-width:82px}
+.ag-info{min-width:0}
+.ag-sub{font-weight:900;font-size:13px}
+.ag-assunto{font-size:11px;color:var(--muted);font-weight:700}
+.ag-empty{color:var(--muted);font-size:12px;font-weight:700;padding:4px 2px}
+.ag-topbtn{background:#f59e0b;border-color:#f59e0b;color:#3b2400}
+/* Filtro por ano — modo leitura */
+.ano-banner{display:none}
+body.ano-mode .ano-banner{display:block;margin:10px 18px 0;padding:8px 12px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;border-radius:12px;font-weight:800;font-size:12px}
+body.ano-mode .sub-options{display:none !important}
+body.ano-mode .agenda-home{display:none !important}
+/* Abas (Atual / Por ano) no topo da lista */
+.tabbar{display:flex;gap:8px;align-items:center;padding:12px 18px 0;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:8px 13px;font-weight:850;font-size:12px;cursor:pointer}
+.tab.active{background:var(--dark);color:#fff;border-color:var(--dark)}
+.tab.tab-ano.active{background:#3730a3;border-color:#3730a3}
+.tab-year{display:none;margin-left:auto;border:1px solid #c7d2fe;background:#f1f5ff;color:#3730a3;border-radius:12px;padding:8px 10px;font-weight:850;font-size:12px}
+body.ano-mode .tab-year{display:inline-block}
+.tab.tab-ano.hidden{display:none}
+.ano-only{display:none}
+body.ano-mode .ano-only{display:inline-flex;align-items:center;justify-content:center}
+.tab-exp{border:1px solid #c7d2fe;background:#f1f5ff;color:#3730a3;border-radius:12px;padding:8px 11px;font-weight:850;font-size:12px;cursor:pointer;line-height:1}
+@media (max-width:768px){
+  .agenda-home{border-width:2px;border-radius:18px;padding:14px 16px;box-shadow:0 10px 24px rgba(245,158,11,.18)}
+  .agenda-home h3{font-size:16px}
+  .ag-when{min-width:76px;font-size:13px}
+  .ag-sub{font-size:15px}
+}
+
+
+.filter-btn.back{display:block;background:#fff;border-color:var(--dark);color:var(--dark)}
+
+
+
+/* Mobile: foco em consulta/edição; mapa no final */
+@media (max-width: 768px){
+  body{
+    overflow-x:hidden;
+    background:#eef3f8;
+  }
+
+  header{
+    height:auto;
+    padding:14px 16px 10px;
+    flex-direction:column;
+    align-items:stretch;
+    gap:12px;
+  }
+
+  .brand{
+    width:100%;
+    display:grid;
+    grid-template-columns:92px 1fr;
+    align-items:center;
+    gap:12px;
+  }
+
+  .logo-img{
+    width:86px !important;
+    max-width:86px;
+    height:auto;
+  }
+
+  h1{
+    font-size:24px;
+    line-height:1.08;
+    margin:0;
+  }
+
+  .subtitle{
+    font-size:13px;
+    line-height:1.25;
+    margin-top:6px;
+  }
+
+  .actions{
+    width:100%;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+
+  .actions button,
+  .actions .file-label{
+    width:100%;
+    padding:11px 10px;
+    font-size:13px;
+    border-radius:14px;
+    text-align:center;
+  }
+
+  .actions button:first-child{
+    grid-column:1 / -1;
+  }
+
+  main{
+    height:auto;
+    padding:0 12px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .side{
+    width:100%;
+    border-radius:22px;
+    overflow:hidden;
+  }
+
+  .map-panel{
+    width:100%;
+    border-radius:22px;
+    padding:12px;
+  }
+
+  .kpis{
+    grid-template-columns:repeat(2,1fr) !important;
+    gap:10px;
+    margin-bottom:12px;
+  }
+
+  .kpis .kpi-not,
+  .kpis .kpi-pres,
+  .kpis .kpi-vp{
+    grid-column:1 / -1;
+  }
+  /* Ordem no celular (alinhada ao desktop: resumo em cima, "Visitadas" embaixo) */
+  .kpis .kpi-total{order:1}
+  .kpis .kpi-cob{order:2}
+  .kpis .kpi-not{order:3}
+  .kpis .kpi-pres{order:4}
+  .kpis .kpi-vp{order:5}
+
+  .kpi{
+    padding:14px 16px;
+    border-radius:18px;
+    min-height:auto;
+  }
+
+  .kpi small{
+    font-size:11px;
+    letter-spacing:.08em;
+  }
+
+  .kpi strong{
+    font-size:30px;
+    line-height:1;
+    margin-top:8px;
+  }
+
+  .side-head{
+    padding:18px 18px 10px;
+  }
+
+  .side-head h2{
+    font-size:26px;
+    line-height:1.1;
+  }
+
+  .side-head p{
+    font-size:14px;
+    line-height:1.25;
+  }
+
+  .details{
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    padding:12px 18px;
+  }
+
+  .mini{
+    padding:13px 14px;
+    border-radius:16px;
+  }
+
+  .mini span{
+    font-size:10px;
+    letter-spacing:.08em;
+  }
+
+  .mini b{
+    font-size:28px;
+    margin-top:5px;
+  }
+
+  .filters{
+    padding:12px 18px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:8px;
+  }
+
+  .filter-btn,
+  #btnVoltarRegiao{
+    width:100%;
+    padding:11px 10px;
+    font-size:13px;
+    border-radius:14px;
+    display:block;
+  }
+
+  .filters select{
+    grid-column:auto !important;
+    width:100%;
+    padding:11px 12px;
+    font-size:13px;
+    border-radius:14px;
+  }
+
+  .search{
+    padding:12px 18px;
+  }
+
+  .search input{
+    padding:12px 13px;
+    font-size:14px;
+    border-radius:14px;
+  }
+
+  .sub-list{
+    padding:12px 18px 18px;
+    max-height:none;
+    overflow:visible;
+  }
+
+  .reg-row,
+  .sub-row{
+    padding:14px;
+    border-radius:16px;
+    margin-bottom:10px;
+  }
+
+  .reg-top{
+    font-size:15px;
+    line-height:1.2;
+    gap:10px;
+  }
+
+  .progress{
+    height:9px;
+  }
+
+  .group-title{
+    font-size:15px;
+    margin:16px 0 10px;
+  }
+
+  .sub-main{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:8px;
+  }
+
+  .sub-name{
+    font-size:17px;
+    line-height:1.2;
+  }
+
+  .sub-meta{
+    font-size:12px;
+    line-height:1.3;
+  }
+
+  .pill{
+    font-size:11px;
+    padding:7px 10px;
+    align-self:flex-start;
+  }
+
+  .sub-row.expanded .sub-options{
+    grid-template-columns:1fr !important;
+    gap:8px;
+  }
+
+  .option-btn{
+    width:100%;
+    padding:12px;
+    font-size:13px;
+    border-radius:14px;
+  }
+
+  .map-stage,
+  .stage{
+    height:auto;
+    min-height:0;
+    padding:12px !important;
+  }
+
+  .map-holder,
+  .map-canvas{
+    width:100%;
+    height:auto;
+    padding:0 !important;
+  }
+
+  .map-img{
+    width:100% !important;
+    max-width:100% !important;
+    height:auto !important;
+    max-height:none !important;
+    object-fit:contain;
+  }
+
+  .badge{
+    display:none !important;
+  }
+
+  .note{
+    display:none !important;
+  }
+}
+
+@media (max-width: 420px){
+  .brand{
+    grid-template-columns:82px 1fr;
+  }
+
+  .logo-img{
+    width:78px !important;
+    max-width:78px;
+  }
+
+  h1{
+    font-size:22px;
+  }
+
+  .subtitle{
+    font-size:12px;
+  }
+
+  .kpi strong{
+    font-size:38px;
+  }
+
+  .details{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
+
+/* Tela de login */
+body.needs-auth header, body.needs-auth main{display:none}
+#loginOverlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#0f1e2e,#1b3a53)}
+body.needs-auth #loginOverlay{display:flex}
+.login-card{width:100%;max-width:380px;background:#fff;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.35);padding:28px 26px}
+.login-card img{width:120px;height:auto;display:block;margin:0 auto 14px}
+.login-card h2{margin:0 0 4px;text-align:center;font-size:20px;color:var(--ink)}
+.login-card p{margin:0 0 18px;text-align:center;color:var(--muted);font-size:13px;font-weight:600}
+.login-card label{display:block;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 5px}
+.login-card input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 13px;font-size:14px;font-weight:600}
+.login-card button{width:100%;margin-top:18px;background:var(--dark);color:#fff;border:1px solid var(--dark);border-radius:12px;padding:13px;font-weight:900;font-size:14px;cursor:pointer}
+.login-card button:disabled{opacity:.6;cursor:default}
+.login-error{display:none;margin-top:14px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12px;font-weight:800;text-align:center}
+.login-error.show{display:block}
+
+.kpi-clickable{cursor:pointer;transition:transform .15s ease, box-shadow .15s ease}
+.kpi-clickable:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(18,32,51,.10)}
+.kpi-not{border-color:#fca5a5;background:#fff7f7}
+.kpi-not strong{color:var(--red)}
+.mobile-not-visited-alert{display:none}
+
+/* Celular: evita números repetidos. Na visão geral do Estado, os indicadores do
+   topo já resumem tudo, então a grade de detalhes e a faixa laranja ficam ocultas
+   (o destaque de pendências vira o card "Não visitadas", clicável). Ao entrar numa
+   região, ambos reaparecem mostrando os números daquela região. */
+/* Na visão geral do Estado, os indicadores já resumem tudo — some a grade de
+   detalhes (desktop e celular). Ela reaparece ao entrar numa região. */
+body.geral .details{display:none}
+@media (max-width: 768px){
+  body.geral .mobile-not-visited-alert{display:none !important}
+}
+
+@media (max-width: 768px){
+  .mobile-not-visited-alert{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin:0 18px 14px;
+    padding:16px 18px;
+    border:2px solid #f97316;
+    background:#fff7ed;
+    color:#9a3412;
+    border-radius:18px;
+    font-weight:900;
+    font-size:16px;
+    line-height:1.2;
+    cursor:pointer;
+    box-shadow:0 10px 24px rgba(249,115,22,.18);
+  }
+  .mobile-not-visited-alert .mnv-count{
+    flex:0 0 auto;
+    min-width:54px;
+    text-align:center;
+    font-size:30px;
+    line-height:1;
+    color:#c2410c;
+    background:#fff;
+    border:1px solid #fdba74;
+    border-radius:14px;
+    padding:9px 6px;
+  }
+  .mobile-not-visited-alert small{
+    display:block;
+    margin-top:5px;
+    color:#9a3412;
+    opacity:.85;
+    font-size:12px;
+    font-weight:800;
+  }
+  .mobile-not-visited-alert.done{
+    border-color:#86efac;
+    background:#f0fdf4;
+    color:#166534;
+    box-shadow:0 10px 24px rgba(22,163,74,.15);
+  }
+  .mobile-not-visited-alert.done .mnv-count{
+    color:#16a34a;
+    border-color:#86efac;
+  }
+  .mobile-not-visited-alert.done small{
+    color:#166534;
+  }
+}
+
+/* ---- Resultado eleitoral no card de visitas ---- */
+.pill-group{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-self:flex-start}
+.pill.venceu{background:var(--green)} .pill.perdeu{background:var(--red)}
+.el-votes-box{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.sub-row.expanded .el-votes-box{display:block}
+.el-vlabel{font-size:10px;font-weight:950;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+.el-vrow{display:flex;align-items:center;justify-content:space-between;padding:6px 2px;font-size:13px;border-bottom:1px dashed var(--line)}
+.el-vrow:last-child{border-bottom:none}
+.el-vrow span{color:var(--muted);font-weight:800} .el-vrow b{color:var(--ink);font-weight:950}
+.el-vrow.win span,.el-vrow.win b{color:var(--green)}
+
+/* ---- Histórico de alterações (janela sobreposta) ---- */
+.hist-overlay{display:none;position:fixed;inset:0;z-index:90;background:rgba(16,32,51,.45);align-items:flex-start;justify-content:center;padding:40px 16px}
+.hist-overlay.open{display:flex}
+.hist-modal{width:560px;max-width:100%;max-height:82vh;background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column}
+.hist-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hist-title{font-size:19px;font-weight:900} .hist-sub{font-size:12px;color:var(--muted);font-weight:650;margin-top:3px}
+.hist-close{border:1px solid var(--line);background:#fff;border-radius:10px;width:34px;height:34px;font-size:18px;font-weight:900;color:var(--muted);cursor:pointer}
+.hist-filter{padding:12px 20px;border-bottom:1px solid var(--line)}
+.hist-filter input{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;font-size:13px}
+.hist-list{padding:8px 12px;overflow:auto}
+.hist-row{display:flex;gap:12px;padding:11px 8px;border-bottom:1px dashed #eef1f6} .hist-row:last-child{border-bottom:none}
+.hist-av{width:34px;height:34px;border-radius:50%;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}
+.hist-main{font-size:14px} .hist-meta{font-size:12px;color:var(--muted);margin-top:2px} .hist-lbl{font-size:12px;color:var(--muted)}
+.hv-sim{color:var(--green);font-weight:900} .hv-nao{color:#b45309;font-weight:900}
+.hist-foot{padding:11px 20px;border-top:1px solid var(--line);font-size:11px;color:#94a3b8;font-weight:700}
+.hist-empty{padding:26px;text-align:center;color:var(--muted);font-weight:700;line-height:1.5}
+
+</style>
+</head>
+<body class="needs-auth">
+
+<div id="loginOverlay">
+  <form class="login-card" onsubmit="doLogin(event)">
+    <img src="assets/OAB-SP-logo-preto.png" alt="OAB São Paulo">
+    <h2>Painel de Visitas</h2>
+    <p>Acesso restrito — entre com seu e-mail e senha</p>
+    <label for="loginEmail">E-mail</label>
+    <input id="loginEmail" type="email" autocomplete="username" required>
+    <label for="loginPassword">Senha</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" required>
+    <button id="loginBtn" type="submit">Entrar</button>
+    <div id="loginError" class="login-error"></div>
+  </form>
+</div>
+
+<header>
+  <div class="brand"><img class="logo-img" src="assets/OAB-SP-logo-preto.png" alt="OAB São Paulo"><div><h1>Painel de Visitas às Subseções</h1><div class="subtitle">Dr. Alexandre de Sá — Diretor Tesoureiro | Mapa da Divisão Administrativa da OAB/SP</div></div></div>
+  <div class="actions">
+    <button class="ag-topbtn" onclick="openAgenda()">📅 Agenda</button>
+    <button onclick="showGeneral()">Ver Estado inteiro</button>
+    <button onclick="exportCSV()">Exportar CSV</button>
+    <label class="file-label">Importar CSV<input type="file" accept=".csv" onchange="importCSV(event)"></label>
+    <button onclick="openHistorico()">Histórico</button>
+    <button class="primary" onclick="toggleTv()">Modo TV</button>
+    <button onclick="doLogout()" title="Encerrar sessão">Sair</button>
+  </div>
+</header>
+
+<main>
+<section class="panel map-panel">
+  <div class="kpis">
+    <div class="kpi kpi-total"><small>SUBSEÇÕES</small><strong id="kTotal">—</strong></div>
+    <div class="kpi kpi-clickable kpi-not" onclick="goToNotVisited()" title="Ver apenas as não visitadas"><small>Não visitadas</small><strong id="kNot">—</strong></div>
+    <div class="kpi kpi-cob"><small>Cobertura</small><strong id="kPct">—</strong></div>
+    <div class="kpi kpi-pres"><small>Visitou a subseção</small><strong id="kSub">—</strong></div>
+    <div class="kpi kpi-vp"><small>Outro local na cidade</small><strong id="kOutros">—</strong></div>
+  </div>
+  <div class="agenda-home" id="agendaHome"></div>
+  <div class="map-stage">
+    
+    <div class="map-canvas">
+      <img id="mapImage" class="map-img" src="assets/maps/mapa_geral.png" alt="Mapa de São Paulo por Divisão Administrativa">
+      
+      <div class="badge" id="mapBadge" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<aside class="panel side">
+  <div class="tabbar">
+    <button id="tabPainel" class="tab active" onclick="switchTab('painel')">📍 Atual</button>
+    <button id="tabAno" class="tab tab-ano" onclick="switchTab('ano')">📅 Por ano</button>
+    <select id="anoFiltro" class="tab-year" onchange="setAno(this.value)"></select>
+    <button id="btnExportAno" class="ano-only tab-exp" onclick="exportAno()" title="Exportar as visitas deste ano">⬇︎ Exportar</button>
+  </div>
+  <div class="side-head"><h2 id="sideTitle">Estado de São Paulo</h2><p id="sideText">Selecione uma região na lista lateral.</p></div>
+  <div id="mobileNotVisitedAlert" class="mobile-not-visited-alert" onclick="goToNotVisited()"></div>
+  <div class="details">
+    <div class="mini"><span>Subseções</span><b id="dTotal">—</b></div>
+    <div class="mini"><span>Visitou a subseção</span><b id="dSub">—</b></div>
+    <div class="mini"><span>Outro local</span><b id="dOutros">—</b></div>
+    <div class="mini"><span>Não visitadas</span><b id="dNot">—</b></div>
+    <div class="mini"><span>Cobertura</span><b id="dPct">—</b></div>
+  </div>
+  <div class="filters">
+    <button id="filterAll" class="filter-btn active" onclick="setFilter('todas')">Todas</button>
+    <button id="filterSub" class="filter-btn success" onclick="setFilter('subsecao')">Subseção</button>
+    <button id="filterOutros" class="filter-btn" onclick="setFilter('outros')">Outro local</button>
+    <button id="filterNot" class="filter-btn danger" onclick="setFilter('nao')">Não visitadas</button>
+    <button id="btnVoltarRegiao" class="filter-btn back" onclick="showGeneral()">← Voltar</button>
+    <select id="sortMode" onchange="renderSide()">
+      <option value="alfabetica">Ordem Alfabética</option>
+      <option value="regiao">Separar por Região Administrativa</option>
+    </select>
+  </div>
+  <div id="anoBanner" class="ano-banner"></div>
+  <div class="search"><div class="search-wrap"><input id="search" placeholder="Buscar subseção..." oninput="onSearchInput()"><button id="searchClear" class="search-clear" onclick="clearSearch()" aria-label="Limpar busca" title="Limpar">&times;</button></div></div>
+  <div class="sub-list" id="subList"></div>
+  
+</aside>
+</main>
+
+<div id="tvControls" class="tv-controls">
+  <span class="tv-lbl">Mapa</span>
+  <input id="tvRatio" type="range" min="25" max="70" step="1" value="40" oninput="setRatio(this.value)" aria-label="Proporção entre mapa e lista">
+  <span class="tv-lbl">Lista</span>
+</div>
+
+<div id="agendaOverlay" class="hist-overlay" onclick="if(event.target===this) closeAgenda()">
+  <div class="hist-modal">
+    <div class="hist-head">
+      <div>
+        <div class="hist-title">📅 Agenda de visitas — OABCREED</div>
+        <div class="hist-sub">Próximas visitas agendadas, por data</div>
+      </div>
+      <button class="hist-close" onclick="closeAgenda()" aria-label="Fechar">&times;</button>
+    </div>
+    <div id="agendaList" class="hist-list"></div>
+    <div class="hist-foot" id="agendaFoot"></div>
+  </div>
+</div>
+
+<div id="histOverlay" class="hist-overlay" onclick="if(event.target===this) closeHistorico()">
+  <div class="hist-modal">
+    <div class="hist-head">
+      <div>
+        <div class="hist-title">Histórico de alterações</div>
+        <div class="hist-sub">Quem marcou/desmarcou visitas — e quando</div>
+      </div>
+      <button class="hist-close" onclick="closeHistorico()" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="hist-filter"><input id="histSearch" placeholder="Filtrar por usuário ou subseção..." oninput="renderHistorico()"></div>
+    <div id="histList" class="hist-list"></div>
+    <div class="hist-foot" id="histFoot"></div>
+  </div>
+</div>
+
+
+<script>
+const REGION_POLYGONS = {"1": "655,435 700,425 730,450 735,500 705,530 660,515 640,475", "2": "595,560 700,575 805,565 855,535 875,565 820,610 705,625 600,605", "3": "475,375 535,365 575,400 555,455 495,465 455,430", "4": "375,360 450,350 505,390 480,440 405,445 350,405", "5": "450,295 515,285 555,320 535,365 470,365 430,330", "6": "485,220 590,205 660,255 625,320 525,330 460,285", "7": "575,330 665,325 720,375 690,445 610,440 550,390", "8": "545,455 625,450 675,505 650,570 570,560 520,510", "9": "650,245 780,245 870,315 835,405 710,390 620,325", "10": "700,455 770,445 830,485 810,545 735,550 680,505", "11": "795,390 955,370 1020,440 985,545 835,530 800,465", "12": "300,300 425,290 500,350 470,405 350,405 265,355", "13": "350,150 500,135 590,200 530,270 385,270 305,215", "14": "365,460 500,455 575,525 535,615 390,610 315,540", "15": "220,390 350,370 420,435 380,520 250,530 175,470", "16": "190,190 340,175 420,235 365,320 225,325 145,265", "17": "115,335 240,315 320,370 280,465 135,480 65,415", "18": "135,260 265,245 345,305 305,385 165,395 85,335", "19": "630,520 690,515 725,550 705,610 640,610 600,565", "20": "520,515 630,505 680,565 645,640 535,640 480,580", "21": "250,520 370,510 430,580 385,665 250,660 185,590"};
+// Dados começam vazios: só são carregados do Supabase APÓS o login.
+// Nenhum dado real fica em arquivo estático (evita exposição pública).
+let regions = [];
+// Configuração do Supabase carregada de config.js (window.APP_CONFIG).
+// IMPORTANTE: a chave é a "publishable"/anon, projetada para uso no frontend e visível
+// no navegador. A proteção dos dados vem do LOGIN (Supabase Auth) + Row Level Security
+// (ver supabase-rls.sql). Sem login, o painel não lê nem grava nada.
+const SUPABASE_URL = (window.APP_CONFIG && window.APP_CONFIG.SUPABASE_URL) || "";
+const SUPABASE_KEY = (window.APP_CONFIG && (window.APP_CONFIG.SUPABASE_ANON_KEY || window.APP_CONFIG.SUPABASE_KEY)) || "";
+
+// Cliente Supabase (inclui automaticamente o token do usuário logado nas chamadas)
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let records = [];
+let usingSupabase = true;
+let currentRegion = null;
+let activeFilter = "todas";
+let anoFiltro = "todos";     // "todos" = status editável atual; senão, ano (só leitura)
+let anoStatus = {};          // anoStatus[subsecao][ano] = { vsub, vout } (histórico)
+
+// Escapa uma string para uso seguro dentro de um literal JS entre aspas simples
+// (ex.: nomes como "Estrela d'Oeste"). Sem isto, o apóstrofo quebra o onclick.
+function jsStr(s){
+  return String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+// Escapa texto para uso seguro dentro de um atributo HTML entre aspas duplas.
+function attrStr(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Estatísticas do modelo de TRÊS estados: 'subsecao' | 'outros' | 'nao'.
+// "visitadas/cobertura" contam qualquer presença (subseção + outros locais).
+// Status EFETIVO de uma subseção conforme o filtro de ano:
+//   "todos" -> os campos editáveis atuais (r.vSub/r.vOutros)
+//   ano     -> derivado do histórico datado (anoStatus), somente leitura
+function effVis(r){
+  if(anoFiltro === "todos") return { vSub: !!r.vSub, vOutros: !!r.vOutros };
+  const s = (anoStatus[r.subsecao] || {})[anoFiltro] || {};
+  return { vSub: !!s.vsub, vOutros: !!s.vout };
+}
+function statsFrom(arr){
+  let sub = 0, outros = 0, not = 0, visited = 0;
+  arr.forEach(r => {
+    const e = effVis(r);
+    if(e.vSub) sub++;
+    if(e.vOutros) outros++;
+    if(e.vSub || e.vOutros) visited++;
+    if(!e.vSub && !e.vOutros) not++;
+  });
+  return { total: arr.length, sub, outros, visited, not, pct: arr.length ? Math.round(visited/arr.length*100) : 0 };
+}
+function setAno(v){
+  anoFiltro = v;
+  document.body.classList.toggle("ano-mode", v !== "todos");
+  if(v !== "todos") expandedSubsecao = null;   // não edita em modo leitura
+  const sel = document.getElementById("anoFiltro");
+  if(sel && v !== "todos") sel.value = v;
+  updateTabs();
+  renderSide();
+}
+function updateTabs(){
+  const tp = document.getElementById("tabPainel"), ta = document.getElementById("tabAno");
+  if(tp) tp.classList.toggle("active", anoFiltro === "todos");
+  if(ta) ta.classList.toggle("active", anoFiltro !== "todos");
+}
+function switchTab(tab){
+  if(tab === "ano"){
+    const anos = [];
+    Object.values(anoStatus).forEach(m => Object.keys(m).forEach(a => anos.push(+a)));
+    if(!anos.length) return;   // sem histórico carregado: aba sem efeito
+    setAno(anoFiltro !== "todos" ? anoFiltro : String(Math.max(...anos)));
+  } else {
+    setAno("todos");
+  }
+}
+function renderAnoOptions(){
+  const sel = document.getElementById("anoFiltro");
+  const anos = new Set();
+  Object.values(anoStatus).forEach(m => Object.keys(m).forEach(a => anos.add(a)));
+  const list = [...anos].map(Number).sort((a,b) => a - b);
+  const tabAno = document.getElementById("tabAno");
+  if(tabAno) tabAno.classList.toggle("hidden", list.length === 0);
+  if(sel){
+    sel.innerHTML = list.map(a => `<option value="${a}">Ano: ${a}</option>`).join("");
+    if(anoFiltro !== "todos") sel.value = anoFiltro;
+  }
+  updateTabs();
+}
+function buildAnoStatus(rows){
+  anoStatus = {};
+  (rows || []).forEach(v => {
+    (anoStatus[v.subsecao] = anoStatus[v.subsecao] || {})[String(v.ano)] = { vsub: !!v.visitou_subsecao, vout: !!v.visitou_outros };
+  });
+  renderAnoOptions();
+}
+async function loadVisitasAno(){
+  anoStatus = {};
+  if(!sb) return;
+  try{
+    let all = [], from = 0; const page = 1000;
+    for(;;){
+      const { data, error } = await sb.from("visitas_ano")
+        .select("subsecao,ano,visitou_subsecao,visitou_outros").range(from, from + page - 1);
+      if(error) throw error;
+      all = all.concat(data || []);
+      if(!data || data.length < page) break;
+      from += page;
+    }
+    buildAnoStatus(all);
+  }catch(e){
+    console.warn("Visitas por ano indisponíveis:", e && e.message ? e.message : e);
+    anoStatus = {}; renderAnoOptions();
+  }
+}
+function regionStats(regionName) {
+  return statsFrom(records.filter(r => r.regiao === regionName));
+}
+function overall() {
+  return statsFrom(records);
+}
+function renderKpis() {
+  const o = overall();
+  if(typeof kTotal !== "undefined") kTotal.textContent = o.total;
+  if(typeof kSub !== "undefined") kSub.textContent = o.sub;
+  if(typeof kOutros !== "undefined") kOutros.textContent = o.outros;
+  if(typeof kNot !== "undefined") kNot.textContent = o.not;
+  if(typeof kPct !== "undefined") kPct.textContent = o.pct + "%";
+}
+function setFilter(filter) {
+  activeFilter = filter;
+  document.querySelectorAll(".filter-btn").forEach(btn => btn.classList.remove("active"));
+  const map = { todas: filterAll, subsecao: filterSub, outros: filterOutros, nao: filterNot };
+  (map[filter] || filterAll).classList.add("active");
+  renderSide();
+}
+// ---- Votação por subseção (tabela public.votacao no Supabase) ----
+let eleicaoMap = {};
+function computeEleicao(all){
+  const grp = {};
+  all.forEach(v => { (grp[v.subsecao] = grp[v.subsecao] || []).push(v); });
+  eleicaoMap = {};
+  Object.keys(grp).forEach(sub => {
+    const chapas = grp[sub].slice().sort((a,b) => b.votos - a.votos);
+    const pres = chapas.find(c => c.presidente);
+    const venceu = !!(pres && chapas.length && chapas[0].votos > 0 && pres.votos === chapas[0].votos);
+    eleicaoMap[sub] = { chapas, venceu };
+  });
+}
+async function loadVotacao(){
+  eleicaoMap = {};
+  if(!sb) return;
+  try{
+    let all = [], from = 0; const page = 1000;
+    for(;;){
+      const { data, error } = await sb
+        .from("votacao")
+        .select("subsecao,numero_chapa,chapa,votos,presidente")
+        .order("id", { ascending: true })
+        .range(from, from + page - 1);
+      if(error) throw error;
+      all = all.concat(data || []);
+      if(!data || data.length < page) break;
+      from += page;
+    }
+    computeEleicao(all);
+  }catch(e){
+    console.warn("Votação indisponível:", e && e.message ? e.message : e);
+    eleicaoMap = {};
+  }
+}
+function resultadoPill(r){
+  const e = eleicaoMap[r.subsecao];
+  if(!e) return "";
+  return e.venceu ? '<span class="pill venceu">Venceu</span>' : '<span class="pill perdeu">Perdeu</span>';
+}
+function votosBoxHTML(r){
+  const e = eleicaoMap[r.subsecao];
+  if(!e || !e.chapas.length) return "";
+  const mx = e.chapas[0].votos;
+  const linhas = e.chapas.map(c =>
+    `<div class="el-vrow${(c.votos === mx && mx > 0) ? ' win' : ''}"><span>${c.chapa}</span><b>${Number(c.votos).toLocaleString("pt-BR")} votos</b></div>`
+  ).join("");
+  return `<div class="el-votes-box"><div class="el-vlabel">Votação na subseção</div>${linhas}</div>`;
+}
+function statusPill(r) {
+  const e = effVis(r);
+  if(e.vSub && e.vOutros) return '<span class="pill both">Subseção + Outro local</span>';
+  if(e.vSub)   return '<span class="pill vis">Visitou a subseção</span>';
+  if(e.vOutros) return '<span class="pill outros">Outro local</span>';
+  return '<span class="pill not">Não visitada</span>';
+}
+
+// ---- Agenda de visitas (OABCREED) ----
+function fmtAgenda(s){
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if(!m) return "";
+  return `${m[3]}/${m[2]} ${m[4]}h${m[5]}`;
+}
+function agendaPill(r){
+  if(anoFiltro !== "todos") return "";   // agenda não aparece em visão de ano (histórico)
+  if(!r.agendaData) return "";
+  return `<span class="pill agenda">📅 ${fmtAgenda(r.agendaData)}</span>`;
+}
+function agendaAll(){
+  return records.filter(r => r.agendaData).sort((a,b) => String(a.agendaData).localeCompare(String(b.agendaData)));
+}
+function setAgendaData(subsecao, value){
+  const r = records.find(x => x.subsecao === subsecao); if(!r) return;
+  r.agendaData = value || "";
+  if(r.agendaData && !r.agendaAssunto) r.agendaAssunto = "OABCREED";
+  if(!r.agendaData) r.agendaAssunto = "";
+  saveRecordToSupabase(r); renderSide(); ultimaAssinatura = assinaturaRecords();
+}
+function setAgendaAssunto(subsecao, value){
+  const r = records.find(x => x.subsecao === subsecao); if(!r) return;
+  r.agendaAssunto = String(value || "").trim();
+  saveRecordToSupabase(r); ultimaAssinatura = assinaturaRecords();
+}
+function clearAgenda(subsecao){
+  const r = records.find(x => x.subsecao === subsecao); if(!r) return;
+  r.agendaData = ""; r.agendaAssunto = "";
+  saveRecordToSupabase(r); renderSide(); ultimaAssinatura = assinaturaRecords();
+}
+function agendaItemHTML(r){
+  return `<div class="ag-item" onclick="goToAgenda('${jsStr(r.subsecao)}')">
+    <div class="ag-when">${fmtAgenda(r.agendaData)}</div>
+    <div class="ag-info"><div class="ag-sub">${r.subsecao}</div><div class="ag-assunto">${r.regiao}${r.agendaAssunto ? " • " + attrStr(r.agendaAssunto) : ""}</div></div>
+  </div>`;
+}
+function renderAgendaHome(){
+  const el = document.getElementById("agendaHome"); if(!el) return;
+  const all = agendaAll();
+  const top = all.slice(0, 5);
+  let html = `<h3><span>📅 Próximas visitas · ${all.length}</span>${all.length > 5 ? `<button class="ag-see" onclick="openAgenda()">ver todas</button>` : ``}</h3>`;
+  html += all.length ? top.map(agendaItemHTML).join("") : `<div class="ag-empty">Nenhuma visita agendada. Abra uma subseção e agende no rodapé do card.</div>`;
+  el.innerHTML = html;
+}
+function goToAgenda(subsecao){
+  const r = records.find(x => x.subsecao === subsecao); if(!r) return;
+  closeAgenda();
+  currentRegion = r.regiao;
+  mapImage.src = `assets/maps/regiao_${String(r.numero_regiao).padStart(2,"0")}.png`;
+  mapBadge.textContent = `${r.regiao} • mapa ampliado`;
+  expandedSubsecao = subsecao;
+  activeFilter = "todas";
+  renderSide();
+  const list = document.getElementById("subList"); if(list) list.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function openAgenda(){ document.getElementById("agendaOverlay").classList.add("open"); renderAgendaModal(); }
+function closeAgenda(){ const o = document.getElementById("agendaOverlay"); if(o) o.classList.remove("open"); }
+function renderAgendaModal(){
+  const list = document.getElementById("agendaList"); const foot = document.getElementById("agendaFoot");
+  const all = agendaAll();
+  if(!all.length){ list.innerHTML = '<div class="hist-empty">Nenhuma visita agendada ainda.<br>Abra uma subseção e agende data e hora.</div>'; foot.textContent = ""; return; }
+  list.innerHTML = all.map(agendaItemHTML).join("");
+  foot.textContent = all.length + " visita(s) agendada(s)";
+}
+function pctFill(pct) {
+  if(pct >= 80) return "rgba(22,163,74,.22)";
+  if(pct >= 50) return "rgba(234,179,8,.22)";
+  return "rgba(220,38,38,.22)";
+}
+function renderOverlay(){}
+function selectRegion(numero) {
+  const reg = regions.find(r => Number(r.numero) === Number(numero));
+  currentRegion = reg.name;
+  mapImage.src = reg.map_page;
+  mapBadge.textContent = `${reg.name} • mapa ampliado`;
+  renderOverlay();
+  updateBackButton();
+  renderSide();
+}
+function showGeneral() {
+  currentRegion = null;
+  mapImage.src = "assets/maps/mapa_geral.png";
+  mapBadge.textContent = "Mapa da Divisão Administrativa da OAB/SP";
+  renderOverlay();
+  updateBackButton();
+  renderSide();
+}
+
+function updateBackButton(){
+  const btn = document.getElementById("btnVoltarRegiao");
+  if(!btn) return;
+  btn.style.display = "block"; // sempre visível
+}
+
+
+function goToNotVisited(){
+  setFilter("nao");
+  const list = document.getElementById("subList");
+  if(list){
+    list.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+}
+
+function updateMobileNotVisitedAlert(){
+  const el = document.getElementById("mobileNotVisitedAlert");
+  if(!el) return;
+  const base = currentRegion ? regionStats(currentRegion) : overall();
+  const escopo = currentRegion ? "nesta região" : "no estado";
+  if(base.not > 0){
+    el.classList.remove("done");
+    const txt = base.not === 1 ? "subseção ainda não visitada" : "subseções ainda não visitadas";
+    el.innerHTML = `<span class="mnv-count">${base.not}</span><span class="mnv-text">${txt}<small>Toque para ver apenas as pendentes ${escopo}</small></span>`;
+  } else {
+    el.classList.add("done");
+    el.innerHTML = `<span class="mnv-count">✓</span><span class="mnv-text">Todas as subseções foram visitadas<small>Nenhuma pendência ${escopo}</small></span>`;
+  }
+}
+
+function onSearchInput(){
+  const c = document.getElementById("searchClear");
+  if(c) c.classList.toggle("show", !!search.value);
+  renderSide();
+}
+function clearSearch(){
+  search.value = "";
+  const c = document.getElementById("searchClear");
+  if(c) c.classList.remove("show");
+  renderSide();
+  search.focus();
+}
+
+function renderSide() {
+  renderKpis();
+  updateBackButton();
+  document.body.classList.toggle("geral", !currentRegion);
+  renderAgendaHome();
+  const _banner = document.getElementById("anoBanner");
+  if(_banner) _banner.textContent = anoFiltro === "todos" ? "" : `Visão de ${anoFiltro} — histórico (somente leitura)`;
+  const q = search.value.trim().toLowerCase();
+  const sortMode = document.getElementById("sortMode").value;
+
+  let arr = currentRegion ? records.filter(r => r.regiao === currentRegion) : records;
+  if(activeFilter === "nao") arr = arr.filter(r => { const e = effVis(r); return !e.vSub && !e.vOutros; });
+  if(activeFilter === "subsecao") arr = arr.filter(r => effVis(r).vSub);
+  if(activeFilter === "outros") arr = arr.filter(r => effVis(r).vOutros);
+  if(q) arr = arr.filter(r => r.subsecao.toLowerCase().includes(q) || r.regiao.toLowerCase().includes(q));
+
+  if(sortMode === "alfabetica") arr.sort((a,b)=>a.subsecao.localeCompare(b.subsecao,"pt-BR"));
+  else arr.sort((a,b)=>a.numero_regiao-b.numero_regiao || a.subsecao.localeCompare(b.subsecao,"pt-BR"));
+
+  const base = currentRegion ? regionStats(currentRegion) : overall();
+  updateMobileNotVisitedAlert();
+  sideTitle.textContent = currentRegion || "Estado de São Paulo";
+  sideText.textContent = currentRegion ? "Subseções da região selecionada." : "Selecione uma região na lista lateral.";
+  dTotal.textContent = base.total; dSub.textContent = base.sub; dOutros.textContent = base.outros; dNot.textContent = base.not; dPct.textContent = base.pct + "%";
+
+  subList.innerHTML = "";
+  if(!currentRegion && !q && activeFilter === "todas" && sortMode === "regiao") {
+    regions.forEach(reg => {
+      const st = regionStats(reg.name);
+      const div = document.createElement("div");
+      div.className = "reg-row";
+      div.onclick = () => selectRegion(reg.numero);
+      div.innerHTML = `<div class="reg-top"><span>${reg.name}</span><span>${st.visited}/${st.total} (${st.pct}%)</span></div><div class="progress"><div style="width:${st.pct}%"></div></div>`;
+      subList.appendChild(div);
+    });
+    return;
+  }
+
+  let lastRegion = "";
+  arr.forEach(r => {
+    if(sortMode === "regiao" && r.regiao !== lastRegion && !currentRegion) {
+      lastRegion = r.regiao;
+      const gs = regionStats(r.regiao);
+      const group = document.createElement("div");
+      group.className = "group-title";
+      group.innerHTML = `${r.regiao} <span>${gs.not} não visitadas</span>`;
+      subList.appendChild(group);
+    }
+    const ev = effVis(r);
+    const div = document.createElement("div");
+    div.className = "sub-row" + ((!ev.vSub && !ev.vOutros) ? " not-visited" : "") + (expandedSubsecao === r.subsecao ? " expanded" : "");
+    div.onclick = () => toggleExpandSubsecao(r.subsecao);
+    div.innerHTML = `
+      <div class="sub-main">
+        <div>
+          <div class="sub-name">${r.subsecao}</div>
+          <div class="sub-meta">${r.regiao}</div>
+        </div>
+        <div class="pill-group">${statusPill(r)}${agendaPill(r)}${resultadoPill(r)}</div>
+      </div>
+      <div class="sub-options" onclick="event.stopPropagation()">
+        <div class="agenda-field">
+          <label>📅 Agendar visita (OABCREED)</label>
+          <div class="agenda-row">
+            <input type="datetime-local" value="${attrStr(r.agendaData)}"
+              onchange="setAgendaData('${jsStr(r.subsecao)}', this.value)">
+            <input type="text" maxlength="120" placeholder="Assunto (ex.: OABCREED)" value="${attrStr(r.agendaAssunto)}"
+              onchange="setAgendaAssunto('${jsStr(r.subsecao)}', this.value)">
+          </div>
+          ${r.agendaData ? `<button class="ag-clear" onclick="clearAgenda('${jsStr(r.subsecao)}')">Remover agendamento</button>` : ``}
+        </div>
+        <button class="option-btn sub ${r.vSub ? "active" : ""}" onclick="setVisit('${jsStr(r.subsecao)}', 'vSub', ${!r.vSub})">
+          Visitou a subseção
+        </button>
+        <button class="option-btn outros ${r.vOutros ? "active" : ""}" onclick="setVisit('${jsStr(r.subsecao)}', 'vOutros', ${!r.vOutros})">
+          Outro local
+        </button>
+        ${r.vOutros ? `<div class="local-field">
+          <label>Qual local na cidade? (opcional)</label>
+          <input type="text" value="${attrStr(r.localTexto)}" maxlength="200"
+            placeholder="Ex.: Câmara Municipal, Fórum, evento regional..."
+            onchange="setLocalTexto('${jsStr(r.subsecao)}', this.value)">
+        </div>` : ""}
+      </div>
+      ${votosBoxHTML(r)}`;
+    subList.appendChild(div);
+  });
+  if(arr.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "sub-row";
+    empty.innerHTML = '<div><div class="sub-name">Nenhuma subseção encontrada</div><div class="sub-meta">Altere o filtro ou a busca.</div></div>';
+    subList.appendChild(empty);
+  }
+}
+
+
+let expandedSubsecao = null;
+
+function toggleExpandSubsecao(subsecao){
+  expandedSubsecao = expandedSubsecao === subsecao ? null : subsecao;
+  renderSide();
+}
+
+// ---- Atualização automática (com várias pessoas editando ao mesmo tempo) ----
+let ultimaAssinatura = "";
+let atualizando = false;
+function assinaturaRecords(){
+  return records.map(r => r.subsecao + "|" + (r.vSub?1:0) + (r.vOutros?1:0) + "|" + (r.localTexto||"") + "|" + (r.agendaData||"") + "|" + (r.agendaAssunto||"")).join(";");
+}
+async function refreshDados(){
+  if(atualizando || document.body.classList.contains("needs-auth")) return;
+  atualizando = true;
+  try{
+    const { data: rows, error } = await sb
+      .from("subsecoes")
+      .select("*")
+      .order("numero_regiao", { ascending: true })
+      .order("subsecao", { ascending: true });
+    if(error) throw error;
+    const novos = (rows || []).map(normalizeRecordFromDb);
+    const assin = novos.map(r => r.subsecao + "|" + (r.vSub?1:0) + (r.vOutros?1:0) + "|" + (r.localTexto||"") + "|" + (r.agendaData||"") + "|" + (r.agendaAssunto||"")).join(";");
+    if(assin === ultimaAssinatura) return;   // nada mudou: não re-renderiza (evita "piscar")
+    records = novos;
+    ultimaAssinatura = assin;
+    buildRegionsFromRecords();
+    const sc = (typeof subList !== "undefined" && subList) ? subList.scrollTop : 0;
+    renderSide();
+    if(typeof subList !== "undefined" && subList) subList.scrollTop = sc;
+  }catch(e){
+    console.warn("Atualização automática falhou:", e && e.message ? e.message : e);
+  }finally{
+    atualizando = false;
+  }
+}
+
+function classificacaoDe(vSub, vOutros){
+  if(vSub && vOutros) return "Subseção + Outro local";
+  if(vSub)   return "Visitou a subseção";
+  if(vOutros) return "Visitou outro local";
+  return "Não visitada";
+}
+function setVisit(subsecao, field, value){
+  const r = records.find(x => x.subsecao === subsecao);
+  if(!r) return;
+  r[field] = !!value;                 // field: 'vSub' ou 'vOutros'
+  r.classificacao = classificacaoDe(r.vSub, r.vOutros);
+  if(field === "vOutros" && !value) r.localTexto = "";  // desmarcou: limpa o local
+  saveRecordToSupabase(r);
+  renderSide();
+  ultimaAssinatura = assinaturaRecords();
+}
+function setLocalTexto(subsecao, value){
+  const r = records.find(x => x.subsecao === subsecao);
+  if(!r) return;
+  r.localTexto = String(value || "").trim();
+  saveRecordToSupabase(r);
+  ultimaAssinatura = assinaturaRecords();
+}
+function exportAno(){
+  if(anoFiltro === "todos") return;
+  const header = ["regiao","numero_regiao","subsecao","visitou_subsecao","visitou_outros","classificacao"];
+  const arr = records.slice().sort((a,b) => a.numero_regiao - b.numero_regiao || a.subsecao.localeCompare(b.subsecao,"pt-BR"));
+  const linha = r => {
+    const e = effVis(r);
+    return [r.regiao, r.numero_regiao, r.subsecao, e.vSub?"Sim":"Não", e.vOutros?"Sim":"Não", classificacaoDe(e.vSub, e.vOutros)];
+  };
+  const csv = [header.join(";")].concat(arr.map(r => linha(r).map(v => `"${String(v ?? "").replaceAll('"','""')}"`).join(";"))).join("\n");
+  const blob = new Blob(["﻿" + csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `visitas_${anoFiltro}_oabsp.csv`; a.click();
+}
+function exportCSV() {
+  const header = ["regiao","numero_regiao","subsecao","visitou_subsecao","visitou_outros","local_texto","agenda_data","agenda_assunto","classificacao"];
+  const linha = r => [r.regiao, r.numero_regiao, r.subsecao, r.vSub?"Sim":"Não", r.vOutros?"Sim":"Não", r.localTexto||"", r.agendaData||"", r.agendaAssunto||"", r.classificacao];
+  const csv = [header.join(";")].concat(records.map(r => linha(r).map(v => `"${String(v ?? "").replaceAll('"','""')}"`).join(";"))).join("\n");
+  const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "subsecoes_visitas_oabsp.csv"; a.click();
+}
+function importCSV(ev) {
+  alert("Com o Supabase ativo, a importação de CSV deve ser feita diretamente no Supabase para evitar divergência de dados.");
+  ev.target.value = "";
+}
+
+function toBool(value){
+  return value === true || value === "true" || value === "TRUE" || value === "Sim";
+}
+
+function fromBool(value){
+  return toBool(value) ? "Sim" : "Não";
+}
+
+function normalizeRecordFromDb(row){
+  const vSub = !!row.visitou_subsecao;
+  const vOutros = !!row.visitou_outros;
+  return {
+    id: row.id,
+    regiao: row.regiao,
+    numero_regiao: row.numero_regiao,
+    subsecao: row.subsecao,
+    vSub: vSub,
+    vOutros: vOutros,
+    localTexto: row.local_texto || "",
+    agendaData: row.agenda_data || "",
+    agendaAssunto: row.agenda_assunto || "",
+    classificacao: classificacaoDe(vSub, vOutros),
+    updated_at: row.updated_at
+  };
+}
+
+function normalizeRecordForDb(r){
+  return {
+    visitou_subsecao: !!r.vSub,
+    visitou_outros: !!r.vOutros,
+    local_texto: r.localTexto ? r.localTexto : null,
+    agenda_data: r.agendaData ? r.agendaData : null,
+    agenda_assunto: r.agendaAssunto ? r.agendaAssunto : null,
+    updated_at: new Date().toISOString()
+  };
+}
+
+// Reconstrói a lista de regiões a partir dos próprios registros do Supabase
+// (número, nome e a imagem do mapa correspondente). Assim não é preciso um
+// arquivo local com os dados.
+function buildRegionsFromRecords(){
+  const map = new Map();
+  records.forEach(r => {
+    const num = Number(r.numero_regiao);
+    if(!map.has(num)){
+      map.set(num, {
+        numero: num,
+        name: r.regiao,
+        map_page: `assets/maps/regiao_${String(num).padStart(2,"0")}.png`
+      });
+    }
+  });
+  regions = [...map.values()].sort((a,b) => a.numero - b.numero);
+}
+
+async function loadFromSupabase(){
+  try{
+    const { data: rows, error } = await sb
+      .from("subsecoes")
+      .select("*")
+      .order("numero_regiao", { ascending: true })
+      .order("subsecao", { ascending: true });
+
+    if(error) throw error;
+
+    records = (rows || []).map(normalizeRecordFromDb);
+    buildRegionsFromRecords();
+    await loadVotacao();
+    await loadVisitasAno();
+
+    renderKpis();
+    renderSide();
+    ultimaAssinatura = assinaturaRecords();
+  }catch(error){
+    console.error("Erro ao carregar dados do Supabase:", error);
+    // Sem fallback local: mantém a segurança e volta para a tela de login.
+    records = [];
+    regions = [];
+    document.body.classList.add("needs-auth");
+    alert("Não foi possível carregar os dados. Verifique sua conexão e faça login novamente.");
+  }
+}
+
+async function saveRecordToSupabase(r){
+  if(!r.id){
+    console.warn("Registro sem ID, não foi possível salvar no Supabase:", r);
+    alert("Esta alteração NÃO foi salva: o painel está usando dados locais (sem conexão com o banco). Recarregue a página e tente novamente quando o Supabase estiver disponível.");
+    return;
+  }
+
+  const { error } = await sb
+    .from("subsecoes")
+    .update(normalizeRecordForDb(r))
+    .eq("id", r.id);
+
+  if(error){
+    console.error("Erro ao salvar no Supabase:", error);
+    alert("Não foi possível salvar a alteração. Verifique sua conexão e se você continua logado, e tente novamente.");
+  }
+}
+
+// ----------------------- Autenticação (Supabase Auth) -----------------------
+function showLoginError(msg){
+  const el = document.getElementById("loginError");
+  el.textContent = msg;
+  el.classList.add("show");
+}
+
+async function doLogin(ev){
+  ev.preventDefault();
+  const btn = document.getElementById("loginBtn");
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  document.getElementById("loginError").classList.remove("show");
+  btn.disabled = true;
+  btn.textContent = "Entrando...";
+
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+
+  btn.disabled = false;
+  btn.textContent = "Entrar";
+  if(error){
+    showLoginError("E-mail ou senha incorretos.");
+    return;
+  }
+  document.getElementById("loginPassword").value = "";
+  await enterApp();
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+  document.body.classList.add("needs-auth");
+  records = [];
+  regions = [];
+}
+
+async function enterApp(){
+  document.body.classList.remove("needs-auth");
+  await loadFromSupabase();
+}
+
+async function initAuth(){
+  const { data } = await sb.auth.getSession();
+  if(data && data.session){
+    await enterApp();
+  }else{
+    document.body.classList.add("needs-auth");
+  }
+}
+
+// ---- Histórico de alterações (lê a tabela public.auditoria) ----
+let historicoData = [];
+async function openHistorico(){
+  document.getElementById("histOverlay").classList.add("open");
+  document.getElementById("histList").innerHTML = '<div class="hist-empty">Carregando…</div>';
+  document.getElementById("histFoot").textContent = "";
+  await loadHistorico();
+  renderHistorico();
+}
+function closeHistorico(){ document.getElementById("histOverlay").classList.remove("open"); }
+async function loadHistorico(){
+  try{
+    const { data, error } = await sb
+      .from("auditoria")
+      .select("subsecao,campo,valor_anterior,valor_novo,usuario_email,quando")
+      .order("quando", { ascending: false })
+      .limit(300);
+    if(error) throw error;
+    historicoData = data || [];
+  }catch(e){
+    console.warn("Histórico indisponível:", e && e.message ? e.message : e);
+    historicoData = null;
+  }
+}
+function histIniciais(email){
+  const base = String(email || "").split("@")[0];
+  const parts = base.split(/[.\-_]+/).filter(Boolean);
+  const s = parts.length >= 2 ? (parts[0][0] + parts[1][0]) : base.slice(0,2);
+  return (s || "?").toUpperCase();
+}
+const HIST_CORES = [["#e6f0ff","#2563eb"],["#eafaf0","#16a34a"],["#fff3d6","#92400e"],["#f3e8ff","#7c3aed"],["#ffe4e6","#be123c"]];
+function histCor(email){ let h=0; for(const c of String(email||"")) h=(h*31+c.charCodeAt(0))>>>0; return HIST_CORES[h % HIST_CORES.length]; }
+function fmtData(q){
+  const d = new Date(q);
+  if(isNaN(d)) return "";
+  return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+}
+function renderHistorico(){
+  const list = document.getElementById("histList");
+  const foot = document.getElementById("histFoot");
+  if(historicoData === null){
+    list.innerHTML = '<div class="hist-empty">Não foi possível carregar o histórico.<br>Verifique se o log já foi criado no Supabase.</div>';
+    foot.textContent = ""; return;
+  }
+  const q = (document.getElementById("histSearch").value || "").trim().toLowerCase();
+  let arr = historicoData;
+  if(q) arr = arr.filter(r => String(r.subsecao||"").toLowerCase().includes(q) || String(r.usuario_email||"").toLowerCase().includes(q));
+  if(!arr.length){
+    list.innerHTML = '<div class="hist-empty">Nenhuma alteração registrada ainda.</div>';
+    foot.textContent = ""; return;
+  }
+  list.innerHTML = "";
+  arr.forEach(r => {
+    const cor = histCor(r.usuario_email);
+    const novo = r.valor_novo === "Sim" ? '<b class="hv-sim">Sim</b>' : '<b class="hv-nao">Não</b>';
+    const div = document.createElement("div");
+    div.className = "hist-row";
+    div.innerHTML = `<div class="hist-av" style="background:${cor[0]};color:${cor[1]}">${histIniciais(r.usuario_email)}</div>
+      <div style="flex:1">
+        <div class="hist-main"><b>${r.subsecao}</b> <span class="hist-lbl">${r.campo}:</span> ${r.valor_anterior || "-"} → ${novo}</div>
+        <div class="hist-meta">${r.usuario_email || "(desconhecido)"} • ${fmtData(r.quando)}</div>
+      </div>`;
+    list.appendChild(div);
+  });
+  foot.textContent = "Mostrando as " + arr.length + " alterações mais recentes";
+}
+
+function toggleTv() {
+  document.body.classList.toggle("tv");
+  syncRatioSlider();
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+}
+
+// Proporção mapa × lista — ajustável na página normal E no Modo TV.
+// Cada modo lembra o seu próprio valor.
+function setRatio(v){
+  if(document.body.classList.contains("tv")){
+    document.documentElement.style.setProperty("--tv-map", v + "%");
+    try{ localStorage.setItem("oabTvMap", v); }catch(e){}
+  } else {
+    document.documentElement.style.setProperty("--main-map", v + "%");
+    try{ localStorage.setItem("oabMainMap", v); }catch(e){}
+  }
+}
+function syncRatioSlider(){
+  const s = document.getElementById("tvRatio");
+  if(!s) return;
+  const tv = document.body.classList.contains("tv");
+  let v;
+  try{ v = localStorage.getItem(tv ? "oabTvMap" : "oabMainMap"); }catch(e){}
+  s.value = v || (tv ? "58" : "40");
+}
+function initRatios(){
+  let tv = "58", mn = "40";
+  try{ tv = localStorage.getItem("oabTvMap") || "58"; mn = localStorage.getItem("oabMainMap") || "40"; }catch(e){}
+  document.documentElement.style.setProperty("--tv-map", tv + "%");
+  document.documentElement.style.setProperty("--main-map", mn + "%");
+  syncRatioSlider();
+}
+// Sair da tela cheia (ex.: tecla Esc) também sai do Modo TV
+document.addEventListener("fullscreenchange", () => {
+  if(!document.fullscreenElement){ document.body.classList.remove("tv"); syncRatioSlider(); }
+});
+// Reorganiza a ordem dos blocos no celular:
+// indicadores → subseções → mapa → botões de ação.
+// No desktop mantém o layout original (indicadores sobre o mapa; botões no cabeçalho).
+(function setupResponsiveLayout(){
+  const mq = window.matchMedia("(max-width: 768px)");
+  const kpis = document.querySelector(".kpis");
+  const actions = document.querySelector(".actions");
+  const mainEl = document.querySelector("main");
+  const mapPanel = document.querySelector(".map-panel");
+  const sideEl = document.querySelector(".side");
+  const headerEl = document.querySelector("header");
+  const agendaHome = document.getElementById("agendaHome");
+  const mapStage = mapPanel ? mapPanel.querySelector(".map-stage") : null;
+  if(!kpis || !actions || !mainEl || !mapPanel || !sideEl || !headerEl) return;
+
+  function applyLayout(){
+    if(mq.matches){
+      // Celular: ordem = indicadores, AGENDA (destacada), subseções, mapa, botões
+      mainEl.insertBefore(kpis, mainEl.firstChild);
+      if(agendaHome) mainEl.insertBefore(agendaHome, kpis.nextSibling);
+      mainEl.appendChild(sideEl);
+      mainEl.appendChild(mapPanel);
+      mainEl.appendChild(actions);
+    } else {
+      // Desktop: restaura estrutura original (agenda dentro do painel do mapa)
+      mapPanel.insertBefore(kpis, mapPanel.firstChild);
+      if(agendaHome && mapStage) mapPanel.insertBefore(agendaHome, mapStage);
+      headerEl.appendChild(actions);
+      mainEl.appendChild(mapPanel);
+      mainEl.appendChild(sideEl);
+    }
+  }
+  applyLayout();
+  mq.addEventListener("change", applyLayout);
+})();
+
+renderKpis();
+renderOverlay();
+initRatios();
+initAuth();
+
+// Atualização automática dos dados: a cada 30s e quando a aba volta ao foco,
+// para que edições de outras pessoas apareçam sem recarregar a página.
+setInterval(refreshDados, 30000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) refreshDados(); });
+</script>
+</body>
+</html>
